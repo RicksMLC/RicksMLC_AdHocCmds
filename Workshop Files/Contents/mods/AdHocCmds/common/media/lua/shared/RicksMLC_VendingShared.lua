@@ -329,7 +329,9 @@ function ISCashInVendAction:perform()
     self.invPage.inventoryPane.inventory:AddItem(self.prize)
     if isClient() then
         -- Also add the item on the server otherwise it will disapear from the player inventory after transfer from vending machine directly to the player inventory
-        self.invPage.inventoryPane.inventory:addItemOnServer(self.prize)
+        -- FIXME: B42.20: "inventory" is zombie.inventory.ItemContainer object.  This needs to be updated on the server.
+        sendAddItemToContainer(self.invPage.inventoryPane.inventory, self.prize)
+--        self.invPage.inventoryPane.inventory:addItemOnServer(self.prize)
     end
     vendingMachineConfigInst:PopConfigIfNeeded()
 

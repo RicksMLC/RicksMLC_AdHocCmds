@@ -2,7 +2,7 @@
 if not isServer() then return end
 
 require "RicksMLC_VendingServer"
-
+require "RicksMLC_ChatTreasureShared"
 
 Events.OnClientCommand.Add(function(moduleName, command, player, args)
     if moduleName ~= "RicksMLC_AdHocCmdsServer" then return end
