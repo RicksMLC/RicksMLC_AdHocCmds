@@ -3,8 +3,6 @@
 -- Retrieves each line as a key,value pair for a given key, where key is the first entry, and the value can be multple entries:
 --      key, {value[, value]...}
 --
--- [+] how? https://zomboid-javadoc.com/41.65/zombie/Lua/LuaManager.GlobalObject.html#getModFileWriter(java.lang.String,java.lang.String,boolean,boolean)
---     Looks like args are: getModFileWriter(modName, path, isCreateNew, isAppend)
 --
 -- Core.getMyDocumentFolder() .. getFileSeparator() .. "mods" .. getFileSeparator() .. "RicksMLC_AdHocCmds_Data"
 -- https://projectzomboid.com/modding/index.html
@@ -13,7 +11,10 @@ require "ISBaseObject"
 require "RicksMLC_SharedUtils"
 RicksMLC_ChatIO = ISBaseObject:derive("RicksMLC_ChatIO");
 
---local basePath = "Lua/RicksMLC_AdHocCmds/"
+function RicksMLC_ChatIO.InitBootFile()
+	-- Versions earlier than 42.23 do not need to InitBootFiles.
+end
+
 function RicksMLC_ChatIO:new(modName, saveFilePath)
 	local o = ISBaseObject.new(self)
     
@@ -32,12 +33,23 @@ function RicksMLC_ChatIO.CloneChatIO(origChatIO)
 	return chatIO
 end
 
+function RicksMLC_ChatIO:GetFileWriter()
+	local luaFileWriter = getModFileWriter(self.modName, self.saveFilePath, true, false) 
+	return luaFileWriter
+end
+
+function RicksMLC_ChatIO:writeln(luaFileWriter, line)
+	luaFileWriter:writeln(line)
+end
+
 function RicksMLC_ChatIO:Save(delim, isCommentOut)
 	--DebugLog.log(DebugType.Mod, "RicksMLC_ChatIO:Save()" .. self.saveFilePath)
-	--FIXME: Remove when final path is nailed down.
-	local luaFileWriter = getModFileWriter(self.modName, self.saveFilePath, true, false) 
-	--local luaFileWriter = getFileWriter(self.saveFilePath, false, true) 
-	-- Looks like args are: getModFileWriter(modName, path, isCreateNew, isAppend)
+
+	local luaFileWriter = self:GetFileWriter()
+	if not luaFileWriter then
+		DebugLog.log(DebugType.Mod, "RicksMLC_ChatIO:Save() Error: no file writer. modId: '" .. self.modName .. "' path: '" .. self.saveFilePath .. "'")
+		return
+	end
 	local commentOutString = ""
 	if isCommentOut then
 		commentOutSring = "--"
@@ -57,30 +69,34 @@ function RicksMLC_ChatIO:Save(delim, isCommentOut)
 		if isCommentOut and line:find("hourly") == nil then
 			line = commentOutSring .. line
 		end
-        luaFileWriter:writeln(line)
+        self:writeln(luaFileWriter, line)
     end
 	for i, value in ipairs(self.commentLines) do
-		luaFileWriter:writeln(value)
+		self:writeln(luaFileWriter, value)
 	end
 	luaFileWriter:close()
 end
 
 
 function RicksMLC_ChatIO:RevealModWriterPath()
-	DebugLog.log(DebugType.Mod, "RicksMLC_ChatIO:Load() Writing debug_path.txt file to the getModFileWriter path")
+	--DebugLog.log(DebugType.Mod, "RicksMLC_ChatIO:Load() Writing debug_path.txt file to the getModFileWriter path")
 	local debugFileWriter = getFileWriter("debug_path.txt", false, true)
-	debugFileWriter:writeln("modId: '" .. self.modName )
+	self:writeln(debugFileWriter, "modId: '" .. self.modName .. "'")
 	debugFileWriter:close()
 	written = true
 end
 
+function RicksMLC_ChatIO:GetFileReader()
+	--DebugLog.log(DebugType.Mod, "RicksMLC_ChatIO:GetFileReader() modId: '" .. self.modName .. "' path: '" .. self.saveFilePath .. "'")
+	local luaFileReader = getModFileReader(self.modName, self.saveFilePath, true)
+	return luaFileReader
+end
+
 function RicksMLC_ChatIO:Load(delim, resetComments)
-	--self:DebugModId()
 	--DebugLog.log(DebugType.Mod, "RicksMLC_ChatIO:Load()" .. " modId: '" .. self.modName .. "' path: '" .. self.saveFilePath .. "'")
 	--self:RevealModWriterPath()
-	--FIXME: Remove when final path is nailed down.
-	local fileReader = getModFileReader(self.modName, self.saveFilePath, true)
-	--local fileReader = getFileReader(self.saveFilePath, true)
+
+	local fileReader = self:GetFileReader()
 	if fileReader then
 		if fileReader:ready() then
 			self.contentList = {}

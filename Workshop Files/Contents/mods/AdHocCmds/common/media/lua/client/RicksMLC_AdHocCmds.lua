@@ -31,8 +31,8 @@ function RicksMLC_AdHocCmds.GetModName() return RicksMLC_ModName end
 local ZomboidPath = "./ChatIO/"
 function RicksMLC_AdHocCmds.GetZomboidPath() return ZomboidPath end
 
-local RicksMLC_CtrlFilePath = ZomboidPath .. "chatInput.txt"
-local RicksMLC_CtrlBootFilePath = ZomboidPath .. "boot.txt"
+-- local RicksMLC_CtrlFilePath = RicksMLC_AdHocCmds.GetZomboidPath() .. "chatInput.txt"
+-- local RicksMLC_CtrlBootFilePath = RicksMLC_AdHocCmds.GetZomboidPath() .. "boot.txt"
 
 function RicksMLC_AdHocCmds:new()
 	local o = ISBaseObject.new(self)
@@ -46,6 +46,9 @@ function RicksMLC_AdHocCmds:new()
 
 	o.skipFirstTen = true -- Skip the first 10 minute timer to prevent early spawns
 	o.isInit = false
+
+	o.RicksMLC_CtrlFilePath = RicksMLC_AdHocCmds.GetZomboidPath() .. "chatInput.txt"
+	o.RicksMLC_CtrlBootFilePath = RicksMLC_AdHocCmds.GetZomboidPath() .. "boot.txt"
 
     return o
 end
@@ -71,7 +74,7 @@ end
 
 function RicksMLC_AdHocCmds:LoadChatIOFiles(isForceReadAll, ctrlFilePath)
 	--DebugLog.log(DebugType.Mod, "RicksMLC_AdHocCmds:LoadChatIOFiles() " .. RicksMLC_CtrlFilePath )
-	self.ChatIO_CtrlFile = RicksMLC_ChatIO:new(RicksMLC_ModName, ctrlFilePath)
+	self.ChatIO_CtrlFile = RicksMLC_ChatIO:new(RicksMLC_AdHocCmds.GetModName(), ctrlFilePath)
 	self.ChatIO_CtrlFile:Load("=", isForceReadAll) 	-- Read the list of chat files to read
 
 	-- Load each file from the control file and perform their commands
@@ -81,14 +84,14 @@ function RicksMLC_AdHocCmds:LoadChatIOFiles(isForceReadAll, ctrlFilePath)
 	end
 	local isApplied = false
 	for filename, schedule in pairs(chatFiles) do
-		local chatScriptFile = RicksMLC_ChatIO:new(RicksMLC_ModName, ZomboidPath .. filename)
+		local chatScriptFile = RicksMLC_ChatIO:new(RicksMLC_AdHocCmds.GetModName(), RicksMLC_AdHocCmds.GetZomboidPath() .. filename)
 		-- TODO: Add test for misspelt chat file name in chatInput.txt EG: WASDCtrl.txt
 		isApplied = self:ScriptFactory(chatScriptFile, schedule, filename) or isApplied
 	end
 
 	-- If any chatfiles were applied update the control file to comment out the exected files.
 	if isApplied then
-		if ctrlFilePath ~= RicksMLC_CtrlBootFilePath then
+		if ctrlFilePath ~= self.RicksMLC_CtrlBootFilePath then
 			self.ChatIO_CtrlFile:Save("=", true)			-- Comment out the control file contents 
 		end
 	end
@@ -189,7 +192,7 @@ function RicksMLC_AdHocCmds:HandleEveryTenMinutes()
 		self.skipFirstTen = false
 		return
 	end
-	self:LoadChatIOFiles(false, RicksMLC_CtrlFilePath)
+	self:LoadChatIOFiles(false, self.RicksMLC_CtrlFilePath)
 end
 
 function RicksMLC_AdHocCmds:HandleEveryHours()
@@ -203,7 +206,11 @@ function RicksMLC_AdHocCmds:Init()
 
 	local w = getClimateManager():getWeatherPeriod();
 	self.isStorming = (w:isThunderStorm() or w:isTropicalStorm())
-	self:LoadChatIOFiles(false, RicksMLC_CtrlBootFilePath)
+	
+	-- Be sure there is a boot file in the mod_storage folder, if not create one from the mod's boot.txt file
+	RicksMLC_ChatIO.InitBootFile()
+
+	self:LoadChatIOFiles(false, self.RicksMLC_CtrlBootFilePath)
 end
 
 
@@ -428,7 +435,7 @@ function RicksMLC_AdHocCmds.EveryOneMinute()
 	end
 	if not RicksMLC_AdHocCmdsInstance.isInit then
 		RicksMLC_AdHocCmdsInstance.isInit = true
-		RicksMLC_AdHocCmdsInstance:LoadChatIOFiles(false, RicksMLC_CtrlBootFilePath)
+		RicksMLC_AdHocCmdsInstance:LoadChatIOFiles(false, RicksMLC_AdHocCmdsInstance.RicksMLC_CtrlBootFilePath)
 		return
 	end
 
@@ -455,7 +462,7 @@ function RicksMLC_AdHocCmds.OnKeyPressed(key)
 			-- else
 			-- 	DebugLog.log(DebugType.Mod, " RicksMLC_AdHocCmds.OnKeyPressed stand-alone")
 			-- end
-			RicksMLC_AdHocCmdsInstance:LoadChatIOFiles(false, RicksMLC_CtrlFilePath)
+			RicksMLC_AdHocCmdsInstance:LoadChatIOFiles(false, RicksMLC_AdHocCmdsInstance.RicksMLC_CtrlFilePath)
 			--local endTime = getTimeInMillis()
     		--DebugLog.log(DebugType.Mod, " RicksMLC_AdHocCmds.OnKeyPressed Time: " .. tostring(endTime - startTime) .. "ms")
 		end
